@@ -1,0 +1,6 @@
+#!/bin/sh
+# Run a command on a clear screen, then keep the terminal open, so a vessel
+# agent stays on screen after the command finishes. Used by screenshots.sh.
+printf '\033[H\033[2J'
+"$@"
+exec sleep infinity

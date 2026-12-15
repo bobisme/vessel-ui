@@ -1,0 +1,31 @@
+[package]
+name = "vessel-ui"
+version = "0.1.0"
+edition = "2024"
+description = "A live, GPU-rendered view of every vessel agent's screen"
+license = "MIT"
+repository = "https://github.com/bobisme/vessel-ui"
+readme = "README.md"
+keywords = ["vessel", "terminal", "agents", "gpu", "viewer"]
+categories = ["command-line-utilities", "development-tools", "gui"]
+include = ["/src", "/README.md", "/LICENSE", "/Cargo.toml", "/Cargo.lock"]
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+bytemuck = { version = "1", features = ["derive"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+cosmic-text = "0.19"
+env_logger = "0.11"
+etagere = "0.3"
+image = { version = "0.25", default-features = false, features = ["png"] }
+log = "0.4"
+pollster = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+# Pinned to the same vt100 the vessel server uses, so the local mirror parses
+# transcript bytes exactly the way the server's screen does.
+vt100 = "=0.16.2"
+wgpu = "31"
+winit = "0.30.13"
