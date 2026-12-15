@@ -227,7 +227,9 @@ impl Poller {
                 }
                 Err(e) => {
                     let mut s = self.shared.lock().unwrap();
-                    let msg = format!("{e:#}");
+                    // The screen already shows the socket path, so keep
+                    // only the reason ("No such file or directory").
+                    let msg = e.root_cause().to_string();
                     let changed = s.connected || s.error.as_deref() != Some(&msg);
                     s.connected = false;
                     s.error = Some(msg);

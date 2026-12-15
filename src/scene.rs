@@ -165,39 +165,28 @@ impl Scene {
         let area = Rect::new(0.0, bar_h, w, (h - bar_h).max(1.0));
 
         if ids.is_empty() {
-            let msg = if !shared.connected {
-                format!("waiting for vessel server at {}", shared.socket.display())
-            } else if let Some(f) = view.filter {
-                format!("no agents labeled {f}")
-            } else {
-                "no vessel agents running".to_string()
-            };
+            // Each line is centered and kept inside the window: a long line
+            // starts at the margin and is cut with an ellipsis.
             let px = (16.0 * s).round();
+            let px2 = (12.0 * s).round();
             let cy = area.y + area.h / 2.0;
-            let tw = msg.chars().count() as f32 * text.em.advance * px;
-            self.label(
-                text,
-                &msg,
-                (w - tw) / 2.0,
-                cy,
-                px,
-                0,
-                self.theme.text_dim,
-                w,
-            )?;
-            if let (false, Some(err)) = (shared.connected, &shared.error) {
-                let px2 = (12.0 * s).round();
-                let tw = err.chars().count() as f32 * text.em.advance * px2;
-                self.label(
-                    text,
-                    err,
-                    (w - tw) / 2.0,
-                    cy + px * 2.0,
-                    px2,
-                    0,
-                    self.theme.pending,
-                    w,
-                )?;
+            let dim = self.theme.text_dim;
+            if shared.connected {
+                let msg = match view.filter {
+                    Some(f) => format!("no agents labeled {f}"),
+                    None => "no vessel agents running".to_string(),
+                };
+                self.centered(text, &msg, cy, px, dim, w, false)?;
+            } else {
+                // The socket path gets its own line and loses its start, not
+                // its file name, when it is too wide.
+                let path = shared.socket.display().to_string();
+                self.centered(text, "waiting for vessel server", cy, px, dim, w, false)?;
+                self.centered(text, &path, cy + px * 1.6, px2, dim, w, true)?;
+                if let Some(err) = &shared.error {
+                    let pending = self.theme.pending;
+                    self.centered(text, err, cy + px * 3.2, px2, pending, w, false)?;
+                }
             }
             return Ok(());
         }
@@ -1035,6 +1024,39 @@ impl Scene {
                 )?;
             }
         }
+        Ok(())
+    }
+
+    /// Draw one row of UI text centered in a window `w` wide. Text wider
+    /// than the window less its margins is cut: at the end, or at the start
+    /// when `keep_end` is set.
+    #[allow(clippy::too_many_arguments)]
+    fn centered(
+        &mut self,
+        text: &mut Text,
+        s: &str,
+        baseline: f32,
+        px: f32,
+        fg: Rgba,
+        w: f32,
+        keep_end: bool,
+    ) -> Result<(), AtlasFull> {
+        let cw = text.em.advance * px;
+        let margin = px;
+        let fit = ((w - 2.0 * margin) / cw).floor().max(0.0) as usize;
+        let n = s.chars().count();
+        let shown: String = if n <= fit || !keep_end {
+            s.to_string()
+        } else if fit == 0 {
+            String::new()
+        } else {
+            std::iter::once('…')
+                .chain(s.chars().skip(n - (fit - 1)))
+                .collect()
+        };
+        let tw = shown.chars().count().min(fit) as f32 * cw;
+        let x = ((w - tw) / 2.0).max(margin);
+        self.label(text, &shown, x, baseline, px, 0, fg, w - margin + 1.0)?;
         Ok(())
     }
 
